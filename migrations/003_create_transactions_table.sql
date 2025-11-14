@@ -1,0 +1,38 @@
+-- Migration: Create transactions table
+-- Date: 2025-11-14
+
+CREATE TABLE IF NOT EXISTS transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    transaction_id VARCHAR(50) UNIQUE NOT NULL,
+    from_account_id INT NOT NULL,
+    to_account_id INT NOT NULL,
+    transaction_type ENUM('transfer', 'deposit', 'withdrawal') NOT NULL,
+    amount DECIMAL(15, 2) NOT NULL,
+    currency VARCHAR(3) DEFAULT 'USD',
+    description TEXT,
+    reference VARCHAR(255),
+    transaction_fee DECIMAL(10, 2) DEFAULT 0.00,
+    balance_before DECIMAL(15, 2) NOT NULL,
+    balance_after DECIMAL(15, 2) NOT NULL,
+    status ENUM('pending', 'processing', 'completed', 'failed', 'reversed') DEFAULT 'pending',
+    failure_reason TEXT,
+    initiated_by INT NOT NULL,
+    approved_by INT,
+    requires_approval BOOLEAN DEFAULT FALSE,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (from_account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+    FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+    FOREIGN KEY (initiated_by) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_transaction_id (transaction_id),
+    INDEX idx_from_account (from_account_id),
+    INDEX idx_to_account (to_account_id),
+    INDEX idx_status (status),
+    INDEX idx_transaction_type (transaction_type),
+    INDEX idx_transaction_date (transaction_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
