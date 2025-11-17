@@ -19,13 +19,21 @@
     "start": "node -r dotenv/config dist/server.js dotenv_config_path=.env.production",
     "clean": "rimraf dist",
     "prebuild": "npm run clean",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "setup:db": "ts-node -r dotenv/config src/setup.ts dotenv_config_path=.env.development",
+    "setup:admin": "ts-node -r dotenv/config src/adminSetup.ts dotenv_config_path=.env.development",
+    "setup:all": "npm run setup:db && npm run setup:admin",
+    "test:api": "ts-node -r dotenv/config src/test/apiTester.ts dotenv_config_path=.env.development",
+    "test": "npm run test:api"
   },
   "dependencies": {
+    "@types/axios": "^0.9.36",
+    "@types/jsonwebtoken": "^9.0.10",
+    "axios": "^1.13.2",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.15.3",
     "nodemailer": "^7.0.10"
   },

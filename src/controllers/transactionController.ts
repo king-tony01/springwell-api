@@ -1,12 +1,43 @@
 /// <reference path="../types/transaction.d.ts" />
+/// <reference path="../types/otp.d.ts" />
 
 import { Request, Response } from "express";
 import { TransactionModel } from "../models/Transaction";
+import { OTPModel } from "../models/OTP";
 
 export class TransactionController {
   static async createTransaction(req: Request, res: Response): Promise<void> {
     try {
       const transactionData: CreateTransactionDTO = req.body;
+      const { otp_code } = req.body;
+
+      // For transaction types that require OTP verification
+      if (
+        ["transfer", "withdrawal"].includes(transactionData.transaction_type)
+      ) {
+        if (!otp_code) {
+          res.status(400).json({
+            status: "error",
+            message: "OTP is required for this transaction type",
+          });
+          return;
+        }
+
+        // Verify OTP
+        const otpResult = await OTPModel.verifyOTP({
+          otp_code,
+          user_id: transactionData.initiated_by,
+          purpose: "transaction_approval",
+        });
+
+        if (!otpResult.valid) {
+          res.status(400).json({
+            status: "error",
+            message: otpResult.message,
+          });
+          return;
+        }
+      }
 
       const transaction = await TransactionModel.create(transactionData);
 
