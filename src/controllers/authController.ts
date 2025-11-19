@@ -4,6 +4,8 @@
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import { UserModel } from "../models/User";
+import emailService from "../services/emailService";
+import notificationService from "../services/notificationService";
 
 export class AuthController {
   static async register(req: Request, res: Response): Promise<void> {
@@ -61,6 +63,26 @@ export class AuthController {
       };
 
       const user = await UserModel.create(userData);
+
+      // Send welcome email (async, don't wait)
+      emailService.sendWelcomeEmail(user).catch((error) => {
+        console.error("Failed to send welcome email:", error);
+      });
+
+      // Send welcome notification (async, don't wait)
+      notificationService
+        .sendNotification({
+          userId: user.id,
+          type: "user_registered",
+          data: {
+            first_name: user.first_name,
+            user_id: user.user_id,
+            email: user.email,
+          },
+        })
+        .catch((error) => {
+          console.error("Failed to send welcome notification:", error);
+        });
 
       res.status(201).json({
         status: "success",
@@ -125,6 +147,33 @@ export class AuthController {
       // Reset login attempts and update last login
       await UserModel.updateLoginAttempts(user.id, 0);
       await UserModel.updateLastLogin(user.id);
+
+      // Send login notification email (async, don't wait)
+      const loginInfo = {
+        ipAddress: req.ip || req.connection.remoteAddress,
+        userAgent: req.get("User-Agent"),
+        timestamp: new Date(),
+      };
+      emailService
+        .sendLoginNotificationEmail(user, loginInfo)
+        .catch((error) => {
+          console.error("Failed to send login notification:", error);
+        });
+
+      // Send login notification (async, don't wait)
+      notificationService
+        .sendNotification({
+          userId: user.id,
+          type: "login_success",
+          data: {
+            timestamp: loginInfo.timestamp.toLocaleString(),
+            ip: loginInfo.ipAddress || "Unknown",
+            user_agent: loginInfo.userAgent || "Unknown",
+          },
+        })
+        .catch((error) => {
+          console.error("Failed to send login notification:", error);
+        });
 
       res.status(200).json({
         status: "success",

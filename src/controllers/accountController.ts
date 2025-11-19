@@ -2,6 +2,8 @@
 
 import { Request, Response } from "express";
 import { AccountModel } from "../models/Account";
+import { UserModel } from "../models/User";
+import notificationService from "../services/notificationService";
 
 export class AccountController {
   static async createAccount(req: Request, res: Response): Promise<void> {
@@ -18,6 +20,35 @@ export class AccountController {
       };
 
       const account = await AccountModel.create(accountData);
+
+      // Send account creation notification (async, don't wait)
+      try {
+        const user = await UserModel.findById(user_id);
+        if (user) {
+          notificationService
+            .sendNotification({
+              userId: user.id,
+              type: "account_created",
+              data: {
+                account_type: account.account_type,
+                account_number: account.account_number,
+                initial_deposit: account.balance.toString(),
+                currency: account.currency,
+              },
+            })
+            .catch((error) => {
+              console.error(
+                "Failed to send account creation notification:",
+                error
+              );
+            });
+        }
+      } catch (error) {
+        console.error(
+          "Error fetching user for account creation notification:",
+          error
+        );
+      }
 
       res.status(201).json({
         status: "success",

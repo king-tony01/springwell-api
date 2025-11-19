@@ -2,6 +2,10 @@
 
 import { Request, Response } from "express";
 import { NotificationModel } from "../models/Notification";
+import notificationService, {
+  NotificationData,
+} from "../services/notificationService";
+import { UserModel } from "../models/User";
 
 export class NotificationController {
   static async createNotification(req: Request, res: Response): Promise<void> {
@@ -193,6 +197,230 @@ export class NotificationController {
       res.status(500).json({
         status: "error",
         message: "Internal server error",
+      });
+    }
+  }
+
+  /**
+   * Send notification using the new notification service
+   */
+  static async sendNotification(req: Request, res: Response): Promise<void> {
+    try {
+      const { userId, type, data, overrides } = req.body;
+
+      if (!userId || !type) {
+        res.status(400).json({
+          status: "error",
+          message: "User ID and notification type are required",
+        });
+        return;
+      }
+
+      const notificationData: NotificationData = {
+        userId,
+        type,
+        data,
+        overrides,
+      };
+
+      const results = await notificationService.sendNotification(
+        notificationData
+      );
+
+      res.status(200).json({
+        status: "success",
+        message: "Notification sent successfully",
+        data: {
+          channels_sent: results,
+          notification_type: type,
+          user_id: userId,
+        },
+      });
+    } catch (error) {
+      console.error("Send notification error:", error);
+      res.status(500).json({
+        status: "error",
+        message:
+          error instanceof Error ? error.message : "Internal server error",
+      });
+    }
+  }
+
+  /**
+   * Send bulk notifications to multiple users
+   */
+  static async sendBulkNotification(
+    req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const { userIds, type, data, overrides } = req.body;
+
+      if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+        res.status(400).json({
+          status: "error",
+          message: "User IDs array is required and must not be empty",
+        });
+        return;
+      }
+
+      if (!type) {
+        res.status(400).json({
+          status: "error",
+          message: "Notification type is required",
+        });
+        return;
+      }
+
+      const results = await notificationService.sendBulkNotification(userIds, {
+        type,
+        data,
+        overrides,
+      });
+
+      res.status(200).json({
+        status: "success",
+        message: "Bulk notification completed",
+        data: {
+          total_users: userIds.length,
+          successful: results.successful,
+          failed: results.failed,
+          results: results.results,
+        },
+      });
+    } catch (error) {
+      console.error("Send bulk notification error:", error);
+      res.status(500).json({
+        status: "error",
+        message: "Internal server error",
+      });
+    }
+  }
+
+  /**
+   * Get available notification types
+   */
+  static async getNotificationTypes(
+    req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const types = notificationService.getAvailableTypes();
+      const templates = types.map((type) => {
+        const template = notificationService.getTemplate(type);
+        return {
+          type,
+          title: template?.title,
+          priority: template?.priority,
+          channels: template?.channels,
+        };
+      });
+
+      res.status(200).json({
+        status: "success",
+        message: "Available notification types",
+        data: {
+          types: templates,
+          total: types.length,
+        },
+      });
+    } catch (error) {
+      console.error("Get notification types error:", error);
+      res.status(500).json({
+        status: "error",
+        message: "Internal server error",
+      });
+    }
+  }
+
+  /**
+   * Get notification template details
+   */
+  static async getNotificationTemplate(
+    req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const { type } = req.params;
+
+      const template = notificationService.getTemplate(type);
+      if (!template) {
+        res.status(404).json({
+          status: "error",
+          message: "Notification template not found",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        status: "success",
+        data: template,
+      });
+    } catch (error) {
+      console.error("Get notification template error:", error);
+      res.status(500).json({
+        status: "error",
+        message: "Internal server error",
+      });
+    }
+  }
+
+  /**
+   * Test notification sending
+   */
+  static async testNotification(req: Request, res: Response): Promise<void> {
+    try {
+      const { userId, type } = req.body;
+
+      if (!userId) {
+        res.status(400).json({
+          status: "error",
+          message: "User ID is required",
+        });
+        return;
+      }
+
+      // Use a default test type if none provided
+      const notificationType = type || "general_test";
+
+      // Check if user exists
+      const user = await UserModel.findById(userId);
+      if (!user) {
+        res.status(404).json({
+          status: "error",
+          message: "User not found",
+        });
+        return;
+      }
+
+      const testData = {
+        timestamp: new Date().toLocaleString(),
+        ip: req.ip || "Unknown",
+        amount: "100.00",
+        transaction_type: "test",
+      };
+
+      const results = await notificationService.sendNotification({
+        userId,
+        type: notificationType,
+        data: testData,
+      });
+
+      res.status(200).json({
+        status: "success",
+        message: "Test notification sent",
+        data: {
+          user_id: userId,
+          type: notificationType,
+          channels_sent: results,
+        },
+      });
+    } catch (error) {
+      console.error("Test notification error:", error);
+      res.status(500).json({
+        status: "error",
+        message:
+          error instanceof Error ? error.message : "Internal server error",
       });
     }
   }

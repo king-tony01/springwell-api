@@ -3,7 +3,14 @@ import { NotificationController } from "../controllers/notificationController";
 
 const router = Router();
 
-// Notification management routes
+// Notification service routes (new)
+router.post("/send", NotificationController.sendNotification);
+router.post("/send/bulk", NotificationController.sendBulkNotification);
+router.post("/test", NotificationController.testNotification);
+router.get("/types", NotificationController.getNotificationTypes);
+router.get("/template/:type", NotificationController.getNotificationTemplate);
+
+// Traditional notification management routes
 router.post("/", NotificationController.createNotification);
 router.get("/:id", NotificationController.getNotificationById);
 router.get("/user/:user_id", NotificationController.getUserNotifications);

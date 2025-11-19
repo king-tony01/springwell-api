@@ -4,6 +4,10 @@
 import { Request, Response } from "express";
 import { TransactionModel } from "../models/Transaction";
 import { OTPModel } from "../models/OTP";
+import { UserModel } from "../models/User";
+import emailService from "../services/emailService";
+import notificationService from "../services/notificationService";
+import balanceMonitoringService from "../services/balanceMonitoringService";
 
 export class TransactionController {
   static async createTransaction(req: Request, res: Response): Promise<void> {
@@ -40,6 +44,57 @@ export class TransactionController {
       }
 
       const transaction = await TransactionModel.create(transactionData);
+
+      // Send transaction email notification (async, don't wait)
+      try {
+        const user = await UserModel.findById(transactionData.initiated_by);
+        if (user) {
+          emailService
+            .sendTransactionEmail(user, transaction)
+            .catch((error) => {
+              console.error("Failed to send transaction email:", error);
+            });
+
+          // Send transaction notification
+          const notificationType =
+            transaction.amount > 10000
+              ? "large_transaction"
+              : "transaction_created";
+          notificationService
+            .sendNotification({
+              userId: user.id,
+              type: notificationType,
+              data: {
+                transaction_id: transaction.transaction_id,
+                transaction_type: transaction.transaction_type,
+                amount: transaction.amount.toString(),
+                currency: transaction.currency,
+                description: transaction.description,
+              },
+            })
+            .catch((error) => {
+              console.error("Failed to send transaction notification:", error);
+            });
+
+          // Monitor balance after transaction for low balance alerts
+          if (transaction.from_account_id) {
+            balanceMonitoringService
+              .monitorPostTransactionBalance(
+                transaction.from_account_id,
+                transaction.amount,
+                transaction.transaction_type
+              )
+              .catch((error: any) => {
+                console.error(
+                  "Failed to monitor post-transaction balance:",
+                  error
+                );
+              });
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user for transaction email:", error);
+      }
 
       res.status(201).json({
         status: "success",
@@ -253,7 +308,63 @@ export class TransactionController {
       const { id } = req.params;
       const { status } = req.body;
 
+      // Get transaction details before updating
+      const transaction = await TransactionModel.findById(Number(id));
+      if (!transaction) {
+        res.status(404).json({
+          status: "error",
+          message: "Transaction not found",
+        });
+        return;
+      }
+
       await TransactionModel.updateStatus(Number(id), status);
+
+      // Send email notification for status change
+      try {
+        const user = await UserModel.findById(transaction.initiated_by);
+        if (user) {
+          const updatedTransaction = { ...transaction, status };
+          emailService
+            .sendTransactionEmail(user, updatedTransaction)
+            .catch((error) => {
+              console.error("Failed to send transaction status email:", error);
+            });
+
+          // Send status update notification
+          const notificationType =
+            status === "completed"
+              ? "transaction_completed"
+              : status === "failed"
+              ? "transaction_failed"
+              : "transaction_created"; // fallback
+
+          notificationService
+            .sendNotification({
+              userId: user.id,
+              type: notificationType,
+              data: {
+                transaction_id: transaction.transaction_id,
+                transaction_type: transaction.transaction_type,
+                amount: transaction.amount.toString(),
+                currency: transaction.currency,
+                status: status,
+                reason: transaction.failure_reason || undefined,
+              },
+            })
+            .catch((error) => {
+              console.error(
+                "Failed to send transaction status notification:",
+                error
+              );
+            });
+        }
+      } catch (error) {
+        console.error(
+          "Error fetching user for transaction status email:",
+          error
+        );
+      }
 
       res.status(200).json({
         status: "success",

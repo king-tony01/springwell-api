@@ -181,6 +181,60 @@ class APITester {
     }
   }
 
+  async testEmailService() {
+    console.log("🧪 Testing Email Service Configuration...");
+    try {
+      const response = await axios.get(`${API_BASE}/email/test`);
+      console.log("✅ Email service test successful:", response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error(
+        "❌ Email service test failed:",
+        error.response?.data || error.message
+      );
+      console.log(
+        "ℹ️  Email service may not be configured - this is expected in development"
+      );
+      return null;
+    }
+  }
+
+  async testEmailConfig() {
+    console.log("🧪 Testing Email Configuration Status...");
+    try {
+      const response = await axios.get(`${API_BASE}/email/config`);
+      console.log("✅ Email configuration check successful");
+      console.log("📧 Email Config:", response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error(
+        "❌ Email config check failed:",
+        error.response?.data || error.message
+      );
+      return null;
+    }
+  }
+
+  async testWelcomeEmail() {
+    console.log("🧪 Testing Welcome Email...");
+    try {
+      const response = await axios.post(`${API_BASE}/email/test/welcome`, {
+        user_id: this.userId,
+      });
+      console.log("✅ Welcome email test successful");
+      return response.data;
+    } catch (error: any) {
+      console.error(
+        "❌ Welcome email test failed:",
+        error.response?.data || error.message
+      );
+      console.log(
+        "ℹ️  Welcome email failed - this is expected without email configuration"
+      );
+      return null;
+    }
+  }
+
   async runAllTests() {
     console.log("🚀 Starting Springwell Bank API Tests...\n");
 
@@ -206,6 +260,19 @@ class APITester {
       }
 
       await this.testTransactionWithOTP();
+
+      // Test email functionality
+      console.log("\n📧 Testing Email Functionality...");
+      await this.testEmailConfig();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      await this.testEmailService();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      if (this.userId) {
+        await this.testWelcomeEmail();
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
 
       console.log("\n🎉 API Testing completed!");
     } catch (error) {

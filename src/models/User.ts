@@ -53,48 +53,17 @@ export class UserModel {
     return rows[0] || null;
   }
 
+  static async findAll(): Promise<User[]> {
+    const rows = await dbQuery<User>("SELECT * FROM users", []);
+    return rows;
+  }
+
   static async findByPhone(phone: string): Promise<User | null> {
     const rows = await dbQuery<User>(
       "SELECT * FROM users WHERE phone_number = ?",
       [phone]
     );
     return rows[0] || null;
-  }
-
-  static async updateLoginAttempts(
-    userId: number,
-    attempts: number
-  ): Promise<void> {
-    await dbQuery<any>("UPDATE users SET login_attempts = ? WHERE id = ?", [
-      attempts,
-      userId,
-    ]);
-  }
-
-  static async lockAccount(userId: number, lockUntil: Date): Promise<void> {
-    await dbQuery<any>("UPDATE users SET locked_until = ? WHERE id = ?", [
-      lockUntil,
-      userId,
-    ]);
-  }
-
-  static async updateLastLogin(userId: number): Promise<void> {
-    await dbQuery<any>(
-      "UPDATE users SET last_login = CURRENT_TIMESTAMP, login_attempts = 0 WHERE id = ?",
-      [userId]
-    );
-  }
-
-  static async verifyEmail(userId: string): Promise<void> {
-    await dbQuery<any>("UPDATE users SET email_verified = TRUE WHERE id = ?", [
-      userId,
-    ]);
-  }
-
-  static async verifyPhone(userId: string): Promise<void> {
-    await dbQuery<any>("UPDATE users SET phone_verified = TRUE WHERE id = ?", [
-      userId,
-    ]);
   }
 
   static async updateAccountStatus(
@@ -159,6 +128,42 @@ export class UserModel {
     ];
 
     await dbQuery<any>(`UPDATE users SET ${setClause} WHERE id = ?`, values);
+  }
+
+  static async updateLoginAttempts(
+    userId: number,
+    attempts: number
+  ): Promise<void> {
+    await dbQuery<any>("UPDATE users SET login_attempts = ? WHERE id = ?", [
+      attempts,
+      userId,
+    ]);
+  }
+
+  static async lockAccount(userId: number, lockUntil: Date): Promise<void> {
+    await dbQuery<any>("UPDATE users SET locked_until = ? WHERE id = ?", [
+      lockUntil,
+      userId,
+    ]);
+  }
+
+  static async updateLastLogin(userId: number): Promise<void> {
+    await dbQuery<any>(
+      "UPDATE users SET last_login = CURRENT_TIMESTAMP, login_attempts = 0 WHERE id = ?",
+      [userId]
+    );
+  }
+
+  static async verifyEmail(userId: string): Promise<void> {
+    await dbQuery<any>("UPDATE users SET email_verified = TRUE WHERE id = ?", [
+      userId,
+    ]);
+  }
+
+  static async verifyPhone(userId: string): Promise<void> {
+    await dbQuery<any>("UPDATE users SET phone_verified = TRUE WHERE id = ?", [
+      userId,
+    ]);
   }
 
   static async delete(userId: number): Promise<void> {

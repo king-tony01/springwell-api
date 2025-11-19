@@ -2,6 +2,8 @@ import express, { Application, Request, Response } from "express";
 import cors from "cors";
 import morgan from "morgan";
 import routes from "./routes";
+import emailService from "./services/emailService";
+import { ScheduledServices } from "./services/scheduledServices";
 
 const app: Application = express();
 const PORT = process.env.PORT || 3000;
@@ -32,6 +34,10 @@ app.get("/api/v1", (_req: Request, res: Response) => {
       transactions: "/api/v1/transactions",
       beneficiaries: "/api/v1/beneficiaries",
       notifications: "/api/v1/notifications",
+      admin: "/api/v1/admin",
+      adminOps: "/api/v1/admin-ops",
+      email: "/api/v1/email",
+      systemNotifications: "/api/v1/system-notifications",
     },
   });
 });
@@ -48,9 +54,23 @@ app.use((_req: Request, res: Response) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`🏦 Springwell Bank API running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+
+  // Test email service configuration
+  const emailReady = await emailService.testConnection();
+  if (emailReady) {
+    console.log("📧 Email service is ready");
+  } else {
+    console.warn(
+      "⚠️  Email service not configured - email notifications will not be sent"
+    );
+  }
+
+  // Start scheduled services
+  ScheduledServices.start();
+  console.log("🔄 Scheduled services started");
 });
 
 export default app;

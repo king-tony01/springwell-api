@@ -12,6 +12,8 @@ A comprehensive banking API built with Node.js, TypeScript, Express, and MySQL, 
 - **Admin System**: Complete RBAC with role and permission management
 - **OTP System**: Admin-generated OTPs for transaction approval
 - **Platform Funding**: Admin-controlled account funding from platform accounts
+- **Notification System**: Multi-channel notifications (email, in-app, push, SMS)
+- **Balance Monitoring**: Automated balance alerts and monitoring
 - **Audit System**: Comprehensive logging and audit trails
 
 ### Tech Stack
@@ -65,6 +67,15 @@ A comprehensive banking API built with Node.js, TypeScript, Express, and MySQL, 
 
    JWT_SECRET=your_super_secret_key_here
    JWT_EXPIRES_IN=24h
+
+   # Email Configuration (for notifications)
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_SECURE=false
+   SMTP_USER=your_email@gmail.com
+   SMTP_PASS=your_app_password
+   SMTP_FROM=noreply@springwellbank.com
+   FRONTEND_URL=https://springwell.com
 
    NODE_ENV=development
    PORT=3000
@@ -123,6 +134,49 @@ A comprehensive banking API built with Node.js, TypeScript, Express, and MySQL, 
 - Multi-tier account structure (Main, Reserve, Operations)
 - Audit trail for all platform funding activities
 
+## 📧 Email Notification System
+
+### Automated Email Notifications
+
+- **Welcome Email**: Sent automatically upon user registration
+- **Transaction Alerts**: Sent for every transaction (creation and status changes)
+- **Login Notifications**: Sent on every successful login for security
+
+### Email Features
+
+- **Rich HTML Templates**: Professional email templates with branding
+- **Text Fallbacks**: Plain text versions for all emails
+- **Security Alerts**: Login notifications with device/IP information
+- **Transaction Details**: Complete transaction information in emails
+
+### Email Configuration
+
+Set up email service using environment variables:
+
+```env
+SMTP_HOST=smtp.gmail.com          # Your SMTP server
+SMTP_PORT=587                     # SMTP port (587 for TLS)
+SMTP_SECURE=false                 # Use TLS (false) or SSL (true)
+SMTP_USER=your_email@gmail.com    # Your email address
+SMTP_PASS=your_app_password       # App password (not regular password)
+SMTP_FROM=noreply@springwell.com  # From address for emails
+```
+
+### Testing Email Service
+
+```bash
+# Test email configuration
+curl http://localhost:3000/api/v1/email/test
+
+# Check email config status
+curl http://localhost:3000/api/v1/email/config
+
+# Send test welcome email
+curl -X POST http://localhost:3000/api/v1/email/test/welcome \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1}'
+```
+
 ## 🔒 Default Admin Credentials
 
 After running `npm run setup:admin`:
@@ -131,6 +185,27 @@ After running `npm run setup:admin`:
 - **Password**: `SpringwellAdmin123!@#`
 
 ⚠️ **Security Note**: Change the default admin password immediately after first login!
+
+## 🔔 Notification System
+
+Springwell Bank features a comprehensive notification system that handles:
+
+- **Multi-Channel Delivery**: Email, in-app, push notifications, and SMS
+- **20+ Notification Templates**: For all banking operations and alerts
+- **Automated Balance Monitoring**: Real-time low balance detection and alerts
+- **System Notifications**: Maintenance announcements and admin actions
+- **Scheduled Services**: Periodic balance checks and automated alerts
+
+### Key Features:
+
+- Transaction alerts (credit/debit)
+- Security notifications (login alerts, password changes)
+- Account management notifications
+- OTP delivery via multiple channels
+- System-wide maintenance announcements
+- Automated low balance warnings
+
+For detailed documentation, see [NOTIFICATION_SYSTEM.md](./NOTIFICATION_SYSTEM.md)
 
 ## API Endpoints
 
